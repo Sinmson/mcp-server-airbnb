@@ -7,7 +7,7 @@
   "author": "sinmson (https://timpuetz.de)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/sinmson/mcp-server-airbnb.git"
+    "url": "git+https://github.com/sinmson/mcp-server-airbnb.git"
   },
   "homepage": "https://github.com/sinmson/mcp-server-airbnb#readme",
   "bugs": {
@@ -38,7 +38,8 @@
     "prepare": "node prepare.js",
     "prepublishOnly": "npm run build",
     "watch": "tsc --watch",
-    "sync-version": "node sync-version.js"
+    "sync-version": "node sync-version.js",
+    "release": "semantic-release"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.1",
@@ -47,8 +48,16 @@
     "robots-parser": "^3.0.1"
   },
   "devDependencies": {
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/exec": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/github": "^11.0.1",
+    "@semantic-release/npm": "^12.0.1",
+    "@semantic-release/release-notes-generator": "^14.0.3",
     "@types/node": "^22.13.9",
     "@types/node-fetch": "^2.6.12",
+    "semantic-release": "^24.2.3",
     "shx": "^0.3.4",
     "typescript": "^5.8.2"
   }

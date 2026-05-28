@@ -243,9 +243,49 @@ node dist/index.js --ignore-robots-txt
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
+## Releases and versioning
+
+Releases are automated via GitHub Actions:
+
+| Branch | npm dist-tag | Version bump |
+|--------|--------------|--------------|
+| `main` | `latest` | Automatic via [semantic-release](https://semantic-release.gitbook.io/) from commit messages |
+| `develop` | `rc` | Automatic RC suffix on each push (e.g. `0.2.0-rc.42.1`) |
+
+### Stable releases (`main`)
+
+You do **not** need to bump `package.json` manually on `main`. Merge to `main` with [Conventional Commits](https://www.conventionalcommits.org/):
+
+| Commit prefix | Version bump |
+|---------------|--------------|
+| `fix:` | patch (0.2.0 → 0.2.1) |
+| `feat:` | minor (0.2.0 → 0.3.0) |
+| `feat!:` or `BREAKING CHANGE:` in body | major (0.2.0 → 1.0.0) |
+| `chore:`, `docs:`, `ci:` | no release |
+
+Examples:
+
+```text
+fix: handle empty search results
+feat: add photo analysis tools
+feat!: remove deprecated DXT config format
+```
+
+semantic-release updates `package.json`, `manifest.json`, `CHANGELOG.md`, creates a GitHub Release, and publishes to npm.
+
+### Release candidates (`develop`)
+
+Each push to `develop` publishes an RC using the current base version in `package.json` (without the `-rc.*` suffix). Bump the base version on `develop` only when you want RCs to target a new minor/major line (e.g. before merging the next release train).
+
+### Required GitHub secrets
+
+- `NPM_TOKEN` — npm automation token with publish access for `@sinmson/mcp-server-airbnb`
+
+`GITHUB_TOKEN` is provided automatically for releases and version-bump commits.
+
 ## Contributing
 
-Contributions are welcome! Please read the contributing guidelines and submit pull requests for any improvements.
+Contributions are welcome! Use Conventional Commits in PR titles and squash-merge messages so releases on `main` are versioned correctly.
 
 ---
 
