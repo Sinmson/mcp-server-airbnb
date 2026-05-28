@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { photoAnalysisTools, handlePhotoAnalysisTool } from './photoTools.js';
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -17,11 +18,10 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
-// Get version from package.json
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-function getVersion(): string {
+function getVersion() {
   try {
     const packageJson = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8'));
     return process.env.MCP_SERVER_VERSION || packageJson.version || "unknown";
@@ -32,8 +32,7 @@ function getVersion(): string {
 
 const VERSION = getVersion();
 
-// Tool definitions
-const AIRBNB_SEARCH_TOOL: Tool = {
+const AIRBNB_SEARCH_TOOL = {
   name: "airbnb_search",
   description: "Search for Airbnb listings with various filters and pagination. Provide direct links to the user",
   inputSchema: {
@@ -97,7 +96,7 @@ const AIRBNB_SEARCH_TOOL: Tool = {
   }
 };
 
-const AIRBNB_LISTING_DETAILS_TOOL: Tool = {
+const AIRBNB_LISTING_DETAILS_TOOL = {
   name: "airbnb_listing_details",
   description: "Get detailed information about a specific Airbnb listing. Provide direct links to the user",
   inputSchema: {
@@ -143,7 +142,8 @@ const AIRBNB_LISTING_DETAILS_TOOL: Tool = {
 const AIRBNB_TOOLS = [
   AIRBNB_SEARCH_TOOL,
   AIRBNB_LISTING_DETAILS_TOOL,
-] as const;
+  ...photoAnalysisTools,
+];
 
 // Utility functions
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -305,7 +305,6 @@ const DISABLE_GEOCODING = process.env.DISABLE_GEOCODING === "true";
 const robotsErrorMessage = "This path is disallowed by Airbnb's robots.txt to this User-agent. You may or may not want to run the server with '--ignore-robots-txt' args"
 let robotsTxtContent = "";
 
-// Enhanced robots.txt fetch with timeout and error handling
 async function fetchRobotsTxt() {
   if (IGNORE_ROBOTS_TXT) {
     log('info', 'Skipping robots.txt fetch (ignored by configuration)');
@@ -315,9 +314,8 @@ async function fetchRobotsTxt() {
   try {
     log('info', 'Fetching robots.txt from Airbnb');
     
-    // Add timeout to prevent hanging
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
     
     const response = await fetch(`${BASE_URL}/robots.txt`, {
       headers: {
@@ -338,37 +336,37 @@ async function fetchRobotsTxt() {
     log('warn', 'Error fetching robots.txt, assuming all paths allowed', {
       error: error instanceof Error ? error.message : String(error)
     });
-    robotsTxtContent = ""; // Empty robots.txt means everything is allowed
+    robotsTxtContent = "";
   }
 }
 
-function isPathAllowed(path: string): boolean {  
+function isPathAllowed(path: string): boolean {
   if (!robotsTxtContent) {
-    return true; // If we couldn't fetch robots.txt, assume allowed
+    return true;
   }
 
   try {
     const robots = robotsParser(`${BASE_URL}/robots.txt`, robotsTxtContent);
     const allowed = robots.isAllowed(path, USER_AGENT);
-    
+
     if (!allowed) {
       log('warn', 'Path disallowed by robots.txt', { path, userAgent: USER_AGENT });
     }
-    
+
     return allowed;
   } catch (error) {
     log('warn', 'Error parsing robots.txt, allowing path', {
       path,
       error: error instanceof Error ? error.message : String(error)
     });
-    return true; // If parsing fails, be permissive
+    return true;
   }
 }
 
-async function fetchWithUserAgent(url: string, timeout: number = 30000) {
+async function fetchWithUserAgent(url: string, timeout = 30000) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
-  
+
   try {
     const response = await fetch(url, {
       headers: {
@@ -379,26 +377,25 @@ async function fetchWithUserAgent(url: string, timeout: number = 30000) {
       },
       signal: controller.signal
     });
-    
+
     clearTimeout(timeoutId);
-    
+
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
-    
+
     return response;
   } catch (error) {
     clearTimeout(timeoutId);
-    
+
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error(`Request timeout after ${timeout}ms`);
     }
-    
+
     throw error;
   }
 }
 
-// API handlers
 async function handleAirbnbSearch(params: any) {
   const {
     location,
@@ -424,10 +421,9 @@ async function handleAirbnbSearch(params: any) {
     .replace(/,\s*/g, "--")   // "Paris, France" → "Paris--France"
     .replace(/\s+/g, "-");    // remaining spaces → single dash
   const searchUrl = new URL(`${BASE_URL}/s/${encodeURIComponent(slug)}/homes`);
-  
-  // Add placeId
+
   if (placeId) searchUrl.searchParams.append("place_id", placeId);
-  
+
   // Geocode and add bounding box to fix broken server-side geocoding.
   // Skipped when placeId is supplied (Airbnb's place lookup is reliable for those)
   // or when DISABLE_GEOCODING=true (user opt-out from third-party calls).
@@ -440,12 +436,10 @@ async function handleAirbnbSearch(params: any) {
       searchUrl.searchParams.append("sw_lng", coords.sw_lng);
     }
   }
-  
-  // Add query parameters
+
   if (checkin) searchUrl.searchParams.append("checkin", checkin);
   if (checkout) searchUrl.searchParams.append("checkout", checkout);
   
-  // Add guests
   const adults_int = parseInt(adults.toString());
   const children_int = parseInt(children.toString());
   const infants_int = parseInt(infants.toString());
@@ -459,21 +453,17 @@ async function handleAirbnbSearch(params: any) {
     searchUrl.searchParams.append("pets", pets_int.toString());
   }
   
-  // Add price range
   if (minPrice != null) searchUrl.searchParams.append("price_min", minPrice.toString());
   if (maxPrice != null) searchUrl.searchParams.append("price_max", maxPrice.toString());
-  
-  // Add property type filter
+
   if (propertyType && PROPERTY_TYPE_IDS[propertyType]) {
     searchUrl.searchParams.append("l2_property_type_ids[]", PROPERTY_TYPE_IDS[propertyType]);
   }
 
-  // Add cursor for pagination
   if (cursor) {
     searchUrl.searchParams.append("cursor", cursor);
   }
 
-  // Check if path is allowed by robots.txt
   const path = searchUrl.pathname + searchUrl.search;
   if (!ignoreRobotsText && !isPathAllowed(path)) {
     log('warn', 'Search blocked by robots.txt', { path, url: searchUrl.toString() });
@@ -490,7 +480,7 @@ async function handleAirbnbSearch(params: any) {
     };
   }
 
-  const allowSearchResultSchema: Record<string, any> = {
+  const allowSearchResultSchema = {
     demandStayListing : {
       id: true,
       description: true,
@@ -532,18 +522,15 @@ async function handleAirbnbSearch(params: any) {
         }
       }
     },
-    // contextualPictures: {
-    //   picture: true
-    // }
   };
 
   try {
     log('info', 'Performing Airbnb search', { location, checkin, checkout, adults, children });
-    
+
     const response = await fetchWithUserAgent(searchUrl.toString());
     const html = await response.text();
     const $ = cheerio.load(html);
-    
+
     let staysSearchResults: any = {};
     let scriptContent = '';
     
@@ -643,14 +630,11 @@ async function handleAirbnbListingDetails(params: any) {
     ignoreRobotsText = false,
   } = params;
 
-  // Build listing URL
   const listingUrl = new URL(`${BASE_URL}/rooms/${id}`);
   
-  // Add query parameters
   if (checkin) listingUrl.searchParams.append("check_in", checkin);
   if (checkout) listingUrl.searchParams.append("check_out", checkout);
   
-  // Add guests
   const adults_int = parseInt(adults.toString());
   const children_int = parseInt(children.toString());
   const infants_int = parseInt(infants.toString());
@@ -664,7 +648,6 @@ async function handleAirbnbListingDetails(params: any) {
     listingUrl.searchParams.append("pets", pets_int.toString());
   }
 
-  // Check if path is allowed by robots.txt
   const path = listingUrl.pathname + listingUrl.search;
   if (!ignoreRobotsText && !isPathAllowed(path)) {
     log('warn', 'Listing details blocked by robots.txt', { path, url: listingUrl.toString() });
@@ -681,7 +664,7 @@ async function handleAirbnbListingDetails(params: any) {
     };
   }
 
-  const allowSectionSchema: Record<string, any> = {
+  const allowSectionSchema = {
     "LOCATION_DEFAULT": {
       lat: true,
       lng: true,
@@ -716,7 +699,6 @@ async function handleAirbnbListingDetails(params: any) {
         }
       }
     },
-    //"AVAILABLITY_CALENDAR_DEFAULT": true,
   };
 
   try {
@@ -743,13 +725,13 @@ async function handleAirbnbListingDetails(params: any) {
       const clientData = JSON.parse(scriptContent);
       const sections = clientData.niobeClientData[0][1].data.presentation.stayProductDetailPage.sections.sections;
       sections.forEach((section: any) => cleanObject(section));
-      
+
       details = sections
         .filter((section: any) => allowSectionSchema.hasOwnProperty(section.sectionId))
         .map((section: any) => {
           return {
             id: section.sectionId,
-            ...flattenArraysInObject(pickBySchema(section.section, allowSectionSchema[section.sectionId]))
+            ...flattenArraysInObject(pickBySchema(section.section, allowSectionSchema[section.sectionId as keyof typeof allowSectionSchema]))
           }
         });
         
@@ -815,7 +797,6 @@ async function handleAirbnbListingDetails(params: any) {
   }
 }
 
-// Server setup
 const server = new Server(
   {
     name: "airbnb",
@@ -828,11 +809,10 @@ const server = new Server(
   },
 );
 
-// Enhanced logging for DXT
-function log(level: 'info' | 'warn' | 'error', message: string, data?: any) {
+function log(level: string, message: string, data?: any) {
   const timestamp = new Date().toISOString();
   const logMessage = `[${timestamp}] [${level.toUpperCase()}] ${message}`;
-  
+
   if (data) {
     console.error(`${logMessage}:`, JSON.stringify(data, null, 2));
   } else {
@@ -848,30 +828,27 @@ log('info', 'Airbnb MCP Server starting', {
   platform: process.platform
 });
 
-// Set up request handlers
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: AIRBNB_TOOLS,
 }));
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
   const startTime = Date.now();
-  
+
   try {
-    // Validate request parameters
     if (!request.params.name) {
       throw new McpError(ErrorCode.InvalidParams, "Tool name is required");
     }
-    
+
     if (!request.params.arguments) {
       throw new McpError(ErrorCode.InvalidParams, "Tool arguments are required");
     }
-    
-    log('info', 'Tool call received', { 
+
+    log('info', 'Tool call received', {
       tool: request.params.name,
-      arguments: request.params.arguments 
+      arguments: request.params.arguments
     });
     
-    // Ensure robots.txt is loaded
     if (!robotsTxtContent && !IGNORE_ROBOTS_TXT) {
       await fetchRobotsTxt();
     }
@@ -885,6 +862,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case "airbnb_listing_details": {
         result = await handleAirbnbListingDetails(request.params.arguments);
+        break;
+      }
+
+      case "getListingPhotos":
+      case "analyzeListingPhotos": {
+        result = await handlePhotoAnalysisTool(request.params.name, request.params.arguments);
         break;
       }
 
@@ -930,7 +913,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 async function runServer() {
   try {
-    // Initialize robots.txt on startup
     await fetchRobotsTxt();
     
     const transport = new StdioServerTransport();
@@ -941,7 +923,6 @@ async function runServer() {
       robotsRespected: !IGNORE_ROBOTS_TXT
     });
     
-    // Graceful shutdown handling
     process.on('SIGINT', () => {
       log('info', 'Received SIGINT, shutting down gracefully');
       process.exit(0);
