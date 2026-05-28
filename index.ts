@@ -188,7 +188,7 @@ async function geocodeLocation(location: string): Promise<{
     try {
       response = await fetch(url, {
         headers: {
-          "User-Agent": `mcp-server-airbnb/${VERSION} (+https://github.com/openbnb-org/mcp-server-airbnb)`,
+          "User-Agent": `mcp-server-airbnb/${VERSION} (+https://github.com/sinmson/mcp-server-airbnb)`,
           "Accept": "application/json",
         },
         signal: controller.signal,
@@ -235,7 +235,7 @@ async function geocodeLocation(location: string): Promise<{
       try {
         nomResponse = await fetch(nomUrl, {
           headers: {
-            "User-Agent": `mcp-server-airbnb/${VERSION} (+https://github.com/openbnb-org/mcp-server-airbnb)`,
+            "User-Agent": `mcp-server-airbnb/${VERSION} (+https://github.com/sinmson/mcp-server-airbnb)`,
             "Accept": "application/json",
           },
           signal: nomController.signal,

@@ -1,25 +1,8 @@
-[![downloads](https://img.shields.io/npm/dm/@openbnb/mcp-server-airbnb)](https://www.npmjs.com/package/@openbnb/mcp-server-airbnb)
+[![downloads](https://img.shields.io/npm/dm/@sinmson/mcp-server-airbnb)](https://www.npmjs.com/package/@sinmson/mcp-server-airbnb)
 
 # Airbnb Search & Listings - MCP Bundle (MCPB)
 
 A comprehensive MCP Bundle for searching Airbnb listings with advanced filtering capabilities and detailed property information retrieval. Built as a Model Context Protocol (MCP) server packaged in the MCP Bundle (MCPB) format for easy installation and use with compatible AI applications.
-
----
-
-## 🚀 Prefer not to run a local server? Try [openbnb.ai](https://openbnb.ai/)
-
-> **👉 [openbnb.ai](https://openbnb.ai/) is a hosted MCP server that solves the same problem — searching Airbnb listings — without any local setup.**
-
-If you don't want to deal with installing and running this server yourself, **[openbnb.ai](https://openbnb.ai/)** is a separate, fully-hosted alternative you can connect to directly from your MCP client. It goes beyond what this open-source server offers:
-
-- ✅ **Zero setup** — no Node, no `npx`, no config files, no updates to manage
-- ✅ **Advanced filters** — richer search controls beyond the base tools here
-- ✅ **MCP UI** — interactive UI components for browsing results, not just plain text
-- ✅ **Managed & maintained** — kept running for you
-
-Head to **[openbnb.ai](https://openbnb.ai/)** for setup instructions and the connection details for your MCP client.
-
-If you'd rather self-host the open-source server, read on.
 
 ---
 
@@ -54,7 +37,7 @@ If you'd rather self-host the open-source server, read on.
 ### For Claude Desktop
 This extension is packaged as an MCP Bundle (`.mcpb`) file. To install:
 
-1. Download the `.mcpb` file from the [latest release](https://github.com/openbnb-org/mcp-server-airbnb/releases/latest)
+1. Download the `.mcpb` file from the [latest release](https://github.com/sinmson/mcp-server-airbnb/releases/latest)
 2. Open the file — Claude Desktop will show an installation dialog
 3. Configure the extension settings as needed
 
@@ -73,7 +56,7 @@ Before starting make sure [Node.js](https://nodejs.org/) is installed on your de
           "command": "npx",
           "args": [
             "-y",
-            "@openbnb/mcp-server-airbnb"
+            "@sinmson/mcp-server-airbnb"
           ]
         }
       }
@@ -89,7 +72,7 @@ Before starting make sure [Node.js](https://nodejs.org/) is installed on your de
           "command": "npx",
           "args": [
             "-y",
-            "@openbnb/mcp-server-airbnb",
+            "@sinmson/mcp-server-airbnb",
             "--ignore-robots-txt"
           ]
         }
@@ -252,7 +235,7 @@ node dist/index.js --ignore-robots-txt
 
 ## Support
 
-- **Issues**: Report bugs and feature requests on [GitHub Issues](https://github.com/openbnb-org/mcp-server-airbnb/issues)
+- **Issues**: Report bugs and feature requests on [GitHub Issues](https://github.com/sinmson/mcp-server-airbnb/issues)
 - **Documentation**: Additional documentation available in the repository
 - **Community**: Join discussions about MCP and MCPB development
 

@@ -1,10 +1,10 @@
 {
-  "name": "@openbnb/mcp-server-airbnb",
+  "name": "@sinmson/mcp-server-airbnb",
   "version": "0.2.0",
   "description": "MCP server for Airbnb search and listing details",
   "license": "MIT",
   "type": "module",
-  "author": "OpenBnB (https://openbnb.org)",
+  "author": "sinmson (https://timpuetz.de)",
   "keywords": [
     "airbnb",
     "vacation rental",
